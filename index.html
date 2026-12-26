@@ -2382,8 +2382,14 @@
             document.getElementById('welcome-title').textContent = `Chào mừng ${studentName || 'em'} tham gia trải nghiệm!`;
             document.getElementById('home-screen').classList.add('hidden');
             document.getElementById('welcome-screen').classList.remove('hidden');
-            toggleMusic(true);
-            speakVietnamese(getWelcomeIntroText());
+            const isTouchDevice = window.matchMedia?.('(pointer: coarse)').matches
+                || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+            if (!isTouchDevice) {
+                toggleMusic(true);
+                speakVietnamese(getWelcomeIntroText());
+            } else {
+                setSpeakingUI(false, 'Hãy bấm 🔊 Nghe A.I hướng dẫn để phát tiếng Việt');
+            }
         };
         ['input-name', 'input-school', 'input-class'].forEach((id) => {
             document.getElementById(id).addEventListener('change', captureStudentInfo);
