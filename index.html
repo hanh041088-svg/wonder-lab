@@ -910,6 +910,20 @@
             } catch (e) {}
         }
 
+        function unlockAudio() {
+            try {
+                if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            } catch (e) {}
+            try {
+                if ('speechSynthesis' in window) window.speechSynthesis.resume();
+            } catch (e) {}
+        }
+
+        document.addEventListener('pointerdown', unlockAudio, { passive: true });
+
         // ============================================================
         // 4. GIỌNG ĐỌC A.I TIẾNG VIỆT CHUẨN (CHỐNG LỖI NETLIFY HTTPS)
         // ============================================================
@@ -1030,6 +1044,7 @@
         function speakVietnamese(rawText) {
             const cleanText = normalizeVietnameseText(rawText);
             if (!cleanText) return;
+            unlockAudio();
             stopAudio();
 
             const viVoice = getBestVietnameseVoice();
