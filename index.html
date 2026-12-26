@@ -1009,11 +1009,17 @@
                 }
                 const q = encodeURIComponent(chunks[idx++]);
                 const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=vi&q=${q}`;
-                currentAudio = new Audio(url);
+                currentAudio = document.createElement('audio');
+                currentAudio.src = url;
+                currentAudio.preload = 'auto';
+                currentAudio.setAttribute('playsinline', '');
                 setSpeakingUI(true, 'Đang đọc tiếng Việt...');
                 currentAudio.onended = nextChunk;
                 currentAudio.onerror = () => setSpeakingUI(false, 'Trình duyệt chặn TTS ngoài — hãy dùng Chrome/Edge và cài gói giọng tiếng Việt');
-                currentAudio.play().catch(() => setSpeakingUI(false, 'Hãy bấm trực tiếp nút 🔊 Nghe để phát âm thanh'));
+                const playPromise = currentAudio.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch(() => setSpeakingUI(false, 'Hãy bấm trực tiếp nút 🔊 Nghe để phát âm thanh'));
+                }
             }
             nextChunk();
         }
