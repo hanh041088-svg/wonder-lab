@@ -984,15 +984,6 @@
             return refreshVietnameseVoice() || cachedViVoice;
         }
 
-        function getFallbackSpeechVoice() {
-            if (!('speechSynthesis' in window)) return null;
-            const voices = window.speechSynthesis.getVoices() || [];
-            return getBestVietnameseVoice()
-                || voices.find(v => /^en[-_]/i.test(v.lang || ''))
-                || voices[0]
-                || null;
-        }
-
         function splitVietnameseChunks(text, maxLen = 140) {
             const sentences = text.split(/(?<=[.!?…;:])\s+/);
             const chunks = [];
@@ -1054,8 +1045,7 @@
             stopAudio();
 
             const viVoice = getBestVietnameseVoice();
-            const fallbackVoice = getFallbackSpeechVoice();
-            if ('speechSynthesis' in window) {
+            if ('speechSynthesis' in window && viVoice) {
                 try {
                     window.speechSynthesis.resume();
                     const chunks = splitVietnameseChunks(cleanText, 140);
@@ -1067,8 +1057,8 @@
                             return;
                         }
                         const u = new SpeechSynthesisUtterance(chunks[idx++]);
-                        u.lang = (viVoice && viVoice.lang) || 'vi-VN';
-                        if (fallbackVoice) u.voice = fallbackVoice;
+                        u.lang = viVoice.lang || 'vi-VN';
+                        u.voice = viVoice;
                         u.rate = 0.9;
                         u.pitch = 1.0;
                         u.volume = 1.0;
