@@ -910,20 +910,6 @@
             } catch (e) {}
         }
 
-        function unlockAudio() {
-            try {
-                if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
-                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                }
-                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-            } catch (e) {}
-            try {
-                if ('speechSynthesis' in window) window.speechSynthesis.resume();
-            } catch (e) {}
-        }
-
-        document.addEventListener('pointerdown', unlockAudio, { passive: true });
-
         // ============================================================
         // 4. GIỌNG ĐỌC A.I TIẾNG VIỆT CHUẨN (CHỐNG LỖI NETLIFY HTTPS)
         // ============================================================
@@ -1023,17 +1009,11 @@
                 }
                 const q = encodeURIComponent(chunks[idx++]);
                 const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=vi&q=${q}`;
-                currentAudio = document.createElement('audio');
-                currentAudio.src = url;
-                currentAudio.preload = 'auto';
-                currentAudio.setAttribute('playsinline', '');
+                currentAudio = new Audio(url);
                 setSpeakingUI(true, 'Đang đọc tiếng Việt...');
                 currentAudio.onended = nextChunk;
-                currentAudio.onerror = () => setSpeakingUI(false, 'Không phát được âm thanh. Hãy bấm lại nút 🔊 Nghe hoặc kiểm tra âm lượng trình duyệt.');
-                const playPromise = currentAudio.play();
-                if (playPromise && typeof playPromise.catch === 'function') {
-                    playPromise.catch(() => setSpeakingUI(false, 'Hãy bấm trực tiếp nút 🔊 Nghe để phát âm thanh'));
-                }
+                currentAudio.onerror = () => setSpeakingUI(false, 'Trình duyệt chặn TTS ngoài — hãy dùng Chrome/Edge và cài gói giọng tiếng Việt');
+                currentAudio.play().catch(() => setSpeakingUI(false, 'Hãy bấm trực tiếp nút 🔊 Nghe để phát âm thanh'));
             }
             nextChunk();
         }
@@ -1041,9 +1021,36 @@
         function speakVietnamese(rawText) {
             const cleanText = normalizeVietnameseText(rawText);
             if (!cleanText) return;
-            unlockAudio();
             stopAudio();
-            // Luôn dùng nguồn audio tiếng Việt chuẩn để tránh trình duyệt chọn nhầm giọng hệ thống.
+
+            const viVoice = getBestVietnameseVoice();
+            if ('speechSynthesis' in window && viVoice) {
+                try {
+                    window.speechSynthesis.resume();
+                    const chunks = splitVietnameseChunks(cleanText, 140);
+                    let idx = 0;
+                    const speakNext = () => {
+                        if (idx >= chunks.length) {
+                            window._activeUtterance = null;
+                            setSpeakingUI(false);
+                            return;
+                        }
+                        const u = new SpeechSynthesisUtterance(chunks[idx++]);
+                        u.lang = viVoice.lang || 'vi-VN';
+                        u.voice = viVoice;
+                        u.rate = 0.9;
+                        u.pitch = 1.0;
+                        u.volume = 1.0;
+                        u.onend = speakNext;
+                        u.onerror = () => playOnlineVietnameseTTS(chunks.slice(idx - 1).join(' '));
+                        window._activeUtterance = u;
+                        setSpeakingUI(true, 'Đang đọc tiếng Việt rõ ràng...');
+                        window.speechSynthesis.speak(u);
+                    };
+                    speakNext();
+                    return;
+                } catch (e) {}
+            }
             playOnlineVietnameseTTS(cleanText);
         }
 
