@@ -1043,38 +1043,7 @@
             if (!cleanText) return;
             unlockAudio();
             stopAudio();
-
-            const viVoice = getBestVietnameseVoice();
-            if ('speechSynthesis' in window && viVoice) {
-                try {
-                    window.speechSynthesis.resume();
-                    const chunks = splitVietnameseChunks(cleanText, 140);
-                    let idx = 0;
-                    const speakNext = () => {
-                        if (idx >= chunks.length) {
-                            window._activeUtterance = null;
-                            setSpeakingUI(false);
-                            return;
-                        }
-                        const u = new SpeechSynthesisUtterance(chunks[idx++]);
-                        u.lang = viVoice.lang || 'vi-VN';
-                        u.voice = viVoice;
-                        u.rate = 0.9;
-                        u.pitch = 1.0;
-                        u.volume = 1.0;
-                        u.onend = speakNext;
-                        u.onerror = () => {
-                            if (idx === 1) playOnlineVietnameseTTS(chunks.slice(idx - 1).join(' '));
-                            else speakNext();
-                        };
-                        window._activeUtterance = u;
-                        setSpeakingUI(true, 'Đang đọc tiếng Việt rõ ràng...');
-                        window.speechSynthesis.speak(u);
-                    };
-                    speakNext();
-                    return;
-                } catch (e) {}
-            }
+            // Luôn dùng nguồn audio tiếng Việt chuẩn để tránh trình duyệt chọn nhầm giọng hệ thống.
             playOnlineVietnameseTTS(cleanText);
         }
 
