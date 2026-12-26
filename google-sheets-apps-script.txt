@@ -1,0 +1,38 @@
+// Google Apps Script cho WONDER LAB
+// Bảng đích mới: https://docs.google.com/spreadsheets/d/1gTjloV920tOCJ6SbY9A5JK79QIrcXtpY_R6H_ASkFQE/edit
+// 1) Mở đúng Google Sheets trên > Extensions > Apps Script.
+// 2) Dán toàn bộ mã này, lưu và Deploy > New deployment > Web app.
+// 3) Chọn Execute as: Me; Who has access: Anyone.
+// 4) Gửi lại Web app URL dạng https://script.google.com/macros/s/.../exec để gắn cố định vào website.
+// Web app hiện tại: https://script.google.com/macros/s/AKfycbw32IG_sRokVOsRoTefJ34gxi7SK4XN2CKlkwx0xtyog77OgNPMulZGGIjJXU0GbUTL/exec
+
+const SHEET_NAME = 'Học sinh';
+const SPREADSHEET_ID = '1gTjloV920tOCJ6SbY9A5JK79QIrcXtpY_R6H_ASkFQE';
+
+function doPost(e) {
+  const payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+  const book = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const sheet = book.getSheetByName(SHEET_NAME) || book.insertSheet(SHEET_NAME);
+
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(['Thời gian', 'Họ và tên', 'Trường', 'Lớp', 'Nguồn']);
+  }
+
+  sheet.appendRow([
+    new Date(),
+    payload.hoTen || '',
+    payload.truong || '',
+    payload.lop || '',
+    payload.nguon || 'WONDER LAB'
+  ]);
+
+  return ContentService
+    .createTextOutput(JSON.stringify({ ok: true }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet() {
+  return ContentService
+    .createTextOutput('WONDER LAB Google Sheets connector is ready.')
+    .setMimeType(ContentService.MimeType.TEXT);
+}
